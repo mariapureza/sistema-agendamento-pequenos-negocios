@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Sistema de Agendamento</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+}
+
+header{
+    background:#2c3e50;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    max-width:1000px;
+    margin:30px auto;
+    padding:20px;
+}
+
+.card{
+    background:white;
+    padding:25px;
+    border-radius:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    margin-bottom:20px;
+}
+
+.card h2{
+    margin-bottom:20px;
+    color:#2c3e50;
+}
+
+.form-group{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    margin-bottom:5px;
+    font-weight:bold;
+}
+
+input,
+select{
+    width:100%;
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:5px;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.btn-primary{
+    background:#27ae60;
+    color:white;
+}
+
+.btn-primary:hover{
+    background:#219150;
+}
+
+.btn-danger{
+    background:#e74c3c;
+    color:white;
+}
+
+.btn-danger:hover{
+    background:#c0392b;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+table th,
+table td{
+    border:1px solid #ddd;
+    padding:12px;
+    text-align:center;
+}
+
+table th{
+    background:#34495e;
+    color:white;
+}
+
+.sem-registros{
+    text-align:center;
+    color:gray;
+    margin-top:10px;
+}
+
+.info-seguranca{
+    margin-top:15px;
+    padding:12px;
+    border-left:4px solid #27ae60;
+    background:#ecfdf3;
+    color:#2c3e50;
+}
+
+.status{
+    font-weight:bold;
+    color:#27ae60;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+    <h1>Sistema de Agendamento para Pequenos Negócios</h1>
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Novo Agendamento</h2>
+
+        <div class="form-group">
+            <label>Nome do Cliente</label>
+            <input type="text" id="cliente">
+        </div>
+
+        <div class="form-group">
+            <label>Serviço</label>
+
+            <select id="servico">
+                <option>Corte de Cabelo</option>
+                <option>Barba</option>
+                <option>Manicure</option>
+                <option>Consulta</option>
+                <option>Reunião</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="data">
+        </div>
+
+        <div class="form-group">
+            <label>Horário</label>
+            <input type="time" id="horario">
+        </div>
+
+        <button
+            class="btn-primary"
+            onclick="agendar()"
+        >
+            Agendar
+        </button>
+
+        <div class="info-seguranca">
+            🔒 O sistema impede agendamentos em datas passadas
+            e bloqueia horários já ocupados.
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Agendamentos</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Serviço</th>
+                    <th>Data</th>
+                    <th>Horário</th>
+                    <th>Status</th>
+                    <th>Criado em</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+
+            <tbody id="listaAgendamentos">
+            </tbody>
+
+        </table>
+
+        <p
+            class="sem-registros"
+            id="mensagem"
+        >
+            Nenhum agendamento cadastrado.
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+
+let agendamentos =
+JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+function salvar(){
+
+    localStorage.setItem(
+        "agendamentos",
+        JSON.stringify(agendamentos)
+    );
+}
+
+function limparFormulario(){
+
+    document.getElementById("cliente").value = "";
+    document.getElementById("data").value = "";
+    document.getElementById("horario").value = "";
+}
+
+function validarDataHora(data, horario){
+
+    const agora = new Date();
+
+    const dataAgendamento =
+    new Date(`${data}T${horario}`);
+
+    return dataAgendamento > agora;
+}
+
+function horarioDuplicado(data, horario){
+
+    return agendamentos.some(
+        agendamento =>
+        agendamento.data === data &&
+        agendamento.horario === horario
+    );
+}
+
+function agendar(){
+
+    const cliente =
+    document.getElementById("cliente")
+    .value.trim();
+
+    const servico =
+    document.getElementById("servico")
+    .value;
+
+    const data =
+    document.getElementById("data")
+    .value;
+
+    const horario =
+    document.getElementById("horario")
+    .value;
+
+    if(
+        cliente === "" ||
+        data === "" ||
+        horario === ""
+    ){
+        alert("Preencha todos os campos.");
+        return;
+    }
+
+    if(cliente.length < 3){
+        alert(
+            "O nome do cliente deve possuir pelo menos 3 caracteres."
+        );
+        return;
+    }
+
+    if(!validarDataHora(data, horario)){
+        alert(
+            "Não é permitido cadastrar agendamentos em datas ou horários passados."
+        );
+        return;
+    }
+
+    if(horarioDuplicado(data, horario)){
+        alert(
+            "Já existe um agendamento para esta data e horário."
+        );
+        return;
+    }
+
+    agendamentos.push({
+
+        cliente,
+        servico,
+        data,
+        horario,
+
+        status:"Confirmado",
+
+        criadoEm:
+        new Date().toLocaleString("pt-BR")
+
+    });
+
+    salvar();
+
+    listar();
+
+    limparFormulario();
+
+    alert(
+        "Agendamento realizado com sucesso."
+    );
+}
+
+function remover(indice){
+
+    const confirmar = confirm(
+        "Deseja cancelar este agendamento?"
+    );
+
+    if(confirmar){
+
+        agendamentos.splice(indice,1);
+
+        salvar();
+
+        listar();
+    }
+}
+
+function criarCelula(texto){
+
+    const td =
+    document.createElement("td");
+
+    td.textContent = texto;
+
+    return td;
+}
+
+function listar(){
+
+    const tabela =
+    document.getElementById(
+        "listaAgendamentos"
+    );
+
+    tabela.innerHTML = "";
+
+    const mensagem =
+    document.getElementById(
+        "mensagem"
+    );
+
+    if(agendamentos.length === 0){
+
+        mensagem.style.display =
+        "block";
+
+        return;
+    }
+
+    mensagem.style.display = "none";
+
+    agendamentos.forEach(
+    (agendamento, indice)=>{
+
+        const linha =
+        document.createElement("tr");
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.cliente
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.servico
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.data
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.horario
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.status
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(
+                agendamento.criadoEm
+            )
+        );
+
+        const tdAcao =
+        document.createElement("td");
+
+        const botao =
+        document.createElement("button");
+
+        botao.textContent =
+        "Cancelar";
+
+        botao.className =
+        "btn-danger";
+
+        botao.addEventListener(
+            "click",
+            ()=>remover(indice)
+        );
+
+        tdAcao.appendChild(botao);
+
+        linha.appendChild(tdAcao);
+
+        tabela.appendChild(linha);
+    });
+}
+
+listar();
+
+</script>
+
+</body>
+</html>
