@@ -2,6 +2,10 @@
 
 Projeto Integrador VI-B — Análise e Desenvolvimento de Sistemas | Universidade Católica de Pelotas (UCPel).
 
+## Demonstração online
+
+[Acesse o sistema de agendamento](https://mariapureza.github.io/sistema-agendamento-pequenos-negocios/)
+
 ## Sobre o projeto
 
 Sistema web desenvolvido para facilitar a organização dos atendimentos de pequenos negócios, proporcionando uma interface simples e intuitiva para o gerenciamento de agendamentos.
